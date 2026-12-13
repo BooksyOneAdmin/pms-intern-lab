@@ -7,14 +7,11 @@ import type { StayRange } from "@pms/contracts"
  * So a guest checking out on the 12th frees the room on the 12th, and another
  * guest may check in that same day.
  *
- * ---------------------------------------------------------------------------
- * Seeded defect D1 (see TASKS.md, hidden test #8): the comparison below is
- * inclusive at both ends, so a same-day turnaround is reported as a clash.
- * One character is wrong. The unit test in stay.test.ts fails today.
- * ---------------------------------------------------------------------------
+ * The strict comparisons are intentional: touching at either boundary is
+ * not an overlap for half-open calendar-date intervals.
  */
 export function overlaps(a: StayRange, b: StayRange): boolean {
-  return a.from <= b.to && b.from <= a.to
+  return a.from < b.to && b.from < a.to
 }
 
 export function isValidStay(a: StayRange): boolean {
