@@ -6,3 +6,7 @@ allowBuilds:
   esbuild: true
   "@tailwindcss/oxide": true
   "@swc/core": true
+
+permissions:
+  dotenv:
+    skills: true

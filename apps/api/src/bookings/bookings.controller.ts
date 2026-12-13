@@ -1,6 +1,12 @@
-import { Body, Controller, Get, Inject, Param, Post, Query } from "@nestjs/common"
-import { availabilityQuery, createBookingInput, listBookingsQuery } from "@pms/contracts"
-import { DomainError } from "../common/domain-error"
+import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from "@nestjs/common"
+import {
+  availabilityQuery,
+  bookingAction,
+  createBlockInput,
+  createBookingInput,
+  listBookingsQuery,
+  transitionInput,
+} from "@pms/contracts"
 import { AvailabilityService } from "./availability.service"
 import { BookingService } from "./booking.service"
 
@@ -18,21 +24,26 @@ export class BookingsController {
    * fail later inside Postgres — as a 500.
    */
   @Post("bookings")
-  async create(@Body() body: unknown) {
+  async create(@Body() body: unknown, @Headers("idempotency-key") idempotencyKey?: string) {
     const input = createBookingInput.parse(body)
-    return this.bookings.createBooking(input)
+    return this.bookings.createBooking(input, idempotencyKey)
   }
 
-  /** Seeded gap (#11–#13): front-desk actions are not implemented. */
   @Post("bookings/:id/:action")
-  async action(@Param("id") _id: string, @Param("action") action: string) {
-    throw new DomainError("not_implemented", `Booking action '${action}' is not implemented yet`, 501)
+  async action(
+    @Param("id") id: string,
+    @Param("action") action: string,
+    @Body() body: unknown,
+  ) {
+    const parsedAction = bookingAction.parse(action)
+    const input = transitionInput.parse(body ?? {})
+    return this.bookings.transition(id, parsedAction, input.reason)
   }
 
-  /** Seeded gap (#15): maintenance blocks cannot be created through the API. */
   @Post("room-blocks")
-  async createBlock(@Body() _body: unknown) {
-    throw new DomainError("not_implemented", "Room blocks are not implemented yet", 501)
+  async createBlock(@Body() body: unknown) {
+    const input = createBlockInput.parse(body)
+    return this.bookings.createRoomBlock(input)
   }
 
   @Get("bookings")
