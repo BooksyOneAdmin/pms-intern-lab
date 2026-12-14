@@ -41,3 +41,5 @@ export class BookingService {
     const property = await this.property()
 
     const channelCode = input.source === "walkin"
+  ? "WALK_IN"
+  : input.source
