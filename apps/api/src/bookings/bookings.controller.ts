@@ -10,11 +10,9 @@ import { DomainError } from "../common/domain-error"
 import { AvailabilityService } from "./availability.service"
 import { BookingService } from "./booking.service"
 
-/** Convert a calendar date into a day number without timezone shifts. */
 const dayNumber = (d: string) =>
   Date.parse(`${d.slice(0, 10)}T00:00:00Z`) / 86_400_000
 
-/** Get today's date in the property's timezone. */
 const todayInProperty = () =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: process.env.PROPERTY_TZ ?? "Asia/Kolkata",
@@ -41,17 +39,13 @@ export class BookingsController {
     }
 
     const input = parsed.data
-
     const nights = dayNumber(input.checkOut) - dayNumber(input.checkIn)
     const daysAhead = dayNumber(input.checkIn) - dayNumber(todayInProperty())
 
     const fields: { field: string; message: string }[] = []
 
     if (nights <= 0) {
-      fields.push({
-        field: "checkOut",
-        message: "checkOut must be after checkIn",
-      })
+      fields.push({ field: "checkOut", message: "checkOut must be after checkIn" })
     }
 
     if (nights > MAX_STAY_NIGHTS) {
@@ -62,10 +56,7 @@ export class BookingsController {
     }
 
     if (daysAhead < 0) {
-      fields.push({
-        field: "checkIn",
-        message: "checkIn cannot be in the past",
-      })
+      fields.push({ field: "checkIn", message: "checkIn cannot be in the past" })
     }
 
     if (daysAhead > MAX_BOOKING_HORIZON_DAYS) {
@@ -85,11 +76,27 @@ export class BookingsController {
   }
 
   @Post("bookings/:id/:action")
-  async action(@Param("id") _id: string, @Param("action") action: string) {
-    throw new DomainError(
-      "not_implemented",
-      `Booking action '${action}' is not implemented yet`,
-      501,
+  async action(
+    @Param("id") id: string,
+    @Param("action") action: string,
+    @Body() body: { reason?: string } = {},
+  ) {
+    const validActions = [
+      "confirm",
+      "cancel",
+      "check-in",
+      "check-out",
+      "no-show",
+    ] as const
+
+    if (!validActions.includes(action as (typeof validActions)[number])) {
+      throw new DomainError("invalid_action", "Unknown booking action", 422)
+    }
+
+    return this.bookings.transition(
+      id,
+      action as (typeof validActions)[number],
+      body?.reason,
     )
   }
 
